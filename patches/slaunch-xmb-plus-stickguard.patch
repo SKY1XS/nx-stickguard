@@ -1,0 +1,151 @@
+diff --git a/projects/sMenu/include/stickguard.hpp b/projects/sMenu/include/stickguard.hpp
+new file mode 100644
+index 0000000..a21214c
+--- /dev/null
++++ b/projects/sMenu/include/stickguard.hpp
+@@ -0,0 +1,91 @@
++// StickGuard: stick drift filter for Nintendo Switch homebrew.
++//
++// Some replacement sticks (hall effect / TMR) report a large, jumpy offset
++// after the console powers on, until the stick is pushed to the edge once.
++// Measured at rest: one axis wanders between 0.27 and 0.80 and the other
++// between 0.52 and 0.84, changing every frame and never settling.
++// Centre-learning and dead-zone filters cannot handle that, because the stick
++// is never still and the drift is larger than any sane dead zone.
++//
++// What drift never does is sit steadily near the edge. A real push does.
++// So a direction only counts when the axis is pushed past `press` and stays
++// there steadily (changing by less than `steady` per frame, same sign) for
++// `hold_frames` frames in a row. It stays active until the axis drops under
++// `release`.
++//
++// Header-only, no dependencies, C++17. Feed it raw axis values once per frame.
++// License: MIT (see LICENSE).
++#pragma once
++#include <cmath>
++#include <cstdint>
++
++namespace stickguard {
++
++struct Config {
++    float press       = 0.88f;  // |axis| needed to start a push (0..1)
++    float release     = 0.50f;  // |axis| below which an active push ends
++    float steady      = 0.12f;  // max change per frame while confirming
++    int   hold_frames = 5;      // frames of steady push needed (~83 ms at 60 fps)
++};
++
++class Axis {
++public:
++    // v: raw axis in -1..1. Returns v while the push is accepted, else 0.
++    float Update(float v, const Config &c = Config{}) {
++        const float m = std::fabs(v);
++        if (active_) {
++            if (m > c.release && (v > 0) == (last_ > 0)) { last_ = v; return v; }
++            active_ = false; hold_ = 0; last_ = v;
++            return 0.0f;
++        }
++        if (m > c.press) {
++            if (hold_ > 0 && (v > 0) == (last_ > 0) && std::fabs(v - last_) < c.steady) hold_++;
++            else hold_ = 1;
++            last_ = v;
++            if (hold_ >= c.hold_frames) { active_ = true; return v; }
++            return 0.0f;
++        }
++        hold_ = 0; last_ = v;
++        return 0.0f;
++    }
++    bool Active() const { return active_; }
++    void Reset() { *this = Axis{}; }
++
++private:
++    bool  active_ = false;
++    int   hold_   = 0;
++    float last_   = 0.0f;
++};
++
++class Stick {
++public:
++    explicit Stick(Config c = Config{}) : cfg_(c) {}
++
++    // Floats in -1..1.
++    void Update(float &x, float &y) { x = ax_.Update(x, cfg_); y = ay_.Update(y, cfg_); }
++
++    // Raw 16-bit values (SDL axes, or libnx HidAnalogStickState x/y).
++    void Update(int32_t &x, int32_t &y) {
++        float fx = x / 32767.0f, fy = y / 32767.0f;
++        Update(fx, fy);
++        x = (int32_t)std::lround(clamp1(fx) * 32767.0f);
++        y = (int32_t)std::lround(clamp1(fy) * 32767.0f);
++    }
++    void Update(int16_t &x, int16_t &y) {
++        int32_t ix = x, iy = y;
++        Update(ix, iy);
++        x = (int16_t)ix; y = (int16_t)iy;
++    }
++
++    bool Active() const { return ax_.Active() || ay_.Active(); }
++    // Call after sleep / wake: drift can come back.
++    void Reset() { ax_.Reset(); ay_.Reset(); }
++    Config &config() { return cfg_; }
++
++private:
++    static float clamp1(float v) { return v < -1.0f ? -1.0f : (v > 1.0f ? 1.0f : v); }
++    Config cfg_;
++    Axis ax_, ay_;
++};
++
++} // namespace stickguard
+diff --git a/projects/sMenu/source/main.cpp b/projects/sMenu/source/main.cpp
+index a2b9bd7..b84b0b8 100644
+--- a/projects/sMenu/source/main.cpp
++++ b/projects/sMenu/source/main.cpp
+@@ -6,6 +6,7 @@
+ #include <sl/menu/dbg/Crash.hpp>
+ #include <switch.h>
+ #include <SDL3/SDL.h>
++#include "stickguard.hpp"
+ #include <atomic>
+ #include <algorithm>
+ #include <cmath>
+@@ -462,8 +463,11 @@ static void OnSleepRequested() {
+     menu::qext::toast::Hold();   // a pop-up over a game draws on a thread of its own
+ #endif
+ }
++// Stick drift guard: see include/stickguard.hpp. Reset on wake (drift can return).
++static stickguard::Stick g_guard[2];
++
+ static void OnSleepFinished()  {
+-    if (g_Asleep) BootLog("applet: woke up, presenting again");
++    if (g_Asleep) { BootLog("applet: woke up, presenting again"); g_guard[0].Reset(); g_guard[1].Reset(); }
+     g_Asleep = false;
+ }
+ static void OnAppletHook(AppletHookType hook, void *) {
+@@ -1052,6 +1056,9 @@ static void MenuFrame() {
+             Uint8  hat = SDL_GetJoystickHat(joy, 0);
+             Sint16 ay  = SDL_GetJoystickAxis(joy, 1);
+             Sint16 ax  = SDL_GetJoystickAxis(joy, 0);
++            Sint16 grx = SDL_GetJoystickAxis(joy, 2), gry = SDL_GetJoystickAxis(joy, 3);
++            g_guard[0].Update(ax, ay);
++            g_guard[1].Update(grx, gry);
+             bool up    = (hat & SDL_HAT_UP)    || ay < -Deadzone || SDL_GetJoystickButton(joy, JOY_DUP);
+             bool down  = (hat & SDL_HAT_DOWN)  || ay >  Deadzone || SDL_GetJoystickButton(joy, JOY_DDOWN);
+             bool left  = (hat & SDL_HAT_LEFT)  || ax < -Deadzone || SDL_GetJoystickButton(joy, JOY_DLEFT);
+@@ -1059,7 +1066,7 @@ static void MenuFrame() {
+             // The right stick navigates like the left one (except where a layout
+             // uses it as an analogue look-around).
+             if (!ui.UsesRightStick()) {
+-                const Sint16 nrx = SDL_GetJoystickAxis(joy, 2), nry = SDL_GetJoystickAxis(joy, 3);
++                const Sint16 nrx = grx, nry = gry;
+                 up    = up    || nry < -Deadzone;
+                 down  = down  || nry >  Deadzone;
+                 left  = left  || nrx < -Deadzone;
+@@ -1071,8 +1078,7 @@ static void MenuFrame() {
+             // Right stick, passed through as a continuous value rather than as
+             // button events: coverflow uses it to look around and to spin the
+             // selected box, both of which want to be analogue.
+-            const Sint16 rx = SDL_GetJoystickAxis(joy, 2);
+-            const Sint16 ry = SDL_GetJoystickAxis(joy, 3);
++            const Sint16 rx = grx, ry = gry;
+             auto norm = [](Sint16 v) {
+                 if (v > -Deadzone && v < Deadzone) return 0.0f;
+                 const float f = (float)v / 32767.0f;
