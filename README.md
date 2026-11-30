@@ -47,8 +47,24 @@ left.Reset(); right.Reset();
 ```
 Tune it with `stickguard::Config{ press, release, steady, hold_frames }`. There's a full libnx example in [`examples/libnx_example.cpp`](examples/libnx_example.cpp).
 
-## Ready-made: sLaunch XMB+ with StickGuard
-For a HOME menu that ignores drift out of the box, download **`xmb-plus-stickguard-v1.0.0.zip`** from [Releases](../../releases). It's [sLaunch XMB+](https://github.com/SKY1XS/slaunch-xmb-plus) v1.0.0 with StickGuard on both sticks. Install it the same way as XMB+: copy it to the SD root over sLaunch v2.5.2, then fully restart.
+## ⬇️ Download & install (ready-made HOME menu)
+
+| Package | What's inside | Get it |
+|---|---|---|
+| **XMB+ with StickGuard** | [sLaunch XMB+](https://github.com/SKY1XS/slaunch-xmb-plus) HOME menu with StickGuard on both sticks + panel fonts | [**xmb-plus-stickguard.zip**](https://github.com/SKY1XS/nx-stickguard/releases/latest/download/xmb-plus-stickguard.zip) |
+| **Library only** | `stickguard.hpp` for your own homebrew | [include/stickguard.hpp](include/stickguard.hpp) |
+
+**You need first:** Atmosphère 1.12.x and [sLaunch v2.5.2](https://github.com/etonedemid/slaunch/releases/tag/v2.5.2).
+
+1. Back up `qlaunch-ext/menus/menu.dnro` on your SD card.
+2. Unzip `xmb-plus-stickguard.zip` to the **root of the SD card** (merge / overwrite).
+3. In sLaunch set **Layout → XMB** and **PS3 style**, then **fully restart**.
+
+```
+SD card root
+├── qlaunch-ext/menus/menu.dnro        ← XMB+ menu with StickGuard
+└── slaunch/fonts/qs/Roboto-*.ttf      ← Quick Settings font
+```
 The source change is in [`patches/slaunch-xmb-plus-stickguard.patch`](patches/slaunch-xmb-plus-stickguard.patch) (apply it in the XMB+ repo with `git apply`).
 
 ## Limits (read this)
