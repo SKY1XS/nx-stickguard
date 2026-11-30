@@ -51,21 +51,21 @@ Tune it with `stickguard::Config{ press, release, steady, hold_frames }`. There'
 
 | Package | What's inside | Get it |
 |---|---|---|
-| **XMB+ with StickGuard** | [sLaunch XMB+](https://github.com/SKY1XS/slaunch-xmb-plus) HOME menu with StickGuard on both sticks + panel fonts | [**xmb-plus-stickguard.zip**](https://github.com/SKY1XS/nx-stickguard/releases/latest/download/xmb-plus-stickguard.zip) |
+| **XMB Remastered with StickGuard** | [sLaunch XMB Remastered](https://github.com/SKY1XS/slaunch-xmb-remastered) HOME menu with StickGuard on both sticks + panel fonts | [**xmb-remastered-stickguard.zip**](https://github.com/SKY1XS/nx-stickguard/releases/latest/download/xmb-remastered-stickguard.zip) |
 | **Library only** | `stickguard.hpp` for your own homebrew | [include/stickguard.hpp](include/stickguard.hpp) |
 
 **You need first:** Atmosphère 1.12.x and [sLaunch v2.5.2](https://github.com/etonedemid/slaunch/releases/tag/v2.5.2).
 
 1. Back up `qlaunch-ext/menus/menu.dnro` on your SD card.
-2. Unzip `xmb-plus-stickguard.zip` to the **root of the SD card** (merge / overwrite).
+2. Unzip `xmb-remastered-stickguard.zip` to the **root of the SD card** (merge / overwrite).
 3. In sLaunch set **Layout → XMB** and **PS3 style**, then **fully restart**.
 
 ```
 SD card root
-├── qlaunch-ext/menus/menu.dnro        ← XMB+ menu with StickGuard
+├── qlaunch-ext/menus/menu.dnro        ← XMB Remastered menu with StickGuard
 └── slaunch/fonts/qs/Roboto-*.ttf      ← Quick Settings font
 ```
-The source change is in [`patches/slaunch-xmb-plus-stickguard.patch`](patches/slaunch-xmb-plus-stickguard.patch) (apply it in the XMB+ repo with `git apply`).
+The source change is in [`patches/slaunch-xmb-remastered-stickguard.patch`](patches/slaunch-xmb-remastered-stickguard.patch) (apply it in the XMB Remastered repo with `git apply`).
 
 ## Limits (read this)
 - StickGuard filters input **inside the program that uses it**. It doesn't change what games see. A system-wide version would need a sysmodule that hooks HID; that isn't done yet.
@@ -75,4 +75,4 @@ The source change is in [`patches/slaunch-xmb-plus-stickguard.patch`](patches/sl
 Details and the data behind the numbers: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)
 
 ## License
-MIT. See [LICENSE](LICENSE). The patch applies to sLaunch XMB+ (GPLv3); the built menu is GPLv3.
+MIT. See [LICENSE](LICENSE). The patch applies to sLaunch XMB Remastered (GPLv3); the built menu is GPLv3.
