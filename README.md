@@ -54,7 +54,7 @@ Tune it with `stickguard::Config{ press, release, steady, hold_frames }`. There'
 | **XMB Remastered with StickGuard** | [sLaunch XMB Remastered](https://github.com/SKY1XS/slaunch-xmb-remastered) HOME menu with StickGuard on both sticks + panel fonts | [**xmb-remastered-stickguard.zip**](https://github.com/SKY1XS/nx-stickguard/releases/latest/download/xmb-remastered-stickguard.zip) |
 | **Library only** | `stickguard.hpp` for your own homebrew | [include/stickguard.hpp](include/stickguard.hpp) |
 
-**You need first:** Atmosphère 1.12.x and [sLaunch v2.5.3](https://github.com/etonedemid/slaunch/releases/tag/v2.5.3).
+**You need first:** Atmosphère 1.12.x and [sLaunch v2.6.0](https://github.com/etonedemid/slaunch/releases/tag/v2.6.0).
 
 1. Back up `qlaunch-ext/menus/menu.dnro` on your SD card.
 2. Unzip `xmb-remastered-stickguard.zip` to the **root of the SD card** (merge / overwrite).
